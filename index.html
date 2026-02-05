@@ -1,0 +1,2463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dunbook - Your Social Universe</title>
+
+    <!--
+    ============================================================================
+    DUNBAR'S NUMBER: Your Social Universe
+    ============================================================================
+
+    This application teaches data structures through YOUR social network.
+    YOU are at the center. Everyone relates to you somehow.
+
+    KEY CONCEPTS:
+    - People have CONTEXTS (how you know them)
+    - People have RELATIONSHIPS to each other (not just to you)
+    - Social groups create natural clusters
+
+    RELATIONSHIP TYPES:
+    - Family: spouse, children, siblings, parents, extended
+    - Work: coworkers at various workplaces
+    - Friends: from different life stages and activities
+    ============================================================================
+    -->
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: #fff;
+        }
+
+        header h1 span {
+            color: #64b5f6;
+            font-weight: 600;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .header-controls button {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-autofill {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        .btn-autofill:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-clear {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #ef5350;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            height: calc(100vh - 80px);
+        }
+
+        .visualization-panel {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .visualization-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .visualization-header h2 {
+            font-size: 1.1rem;
+            font-weight: 400;
+            color: #90caf9;
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .controls button {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .btn-add {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-add:hover {
+            background: #66bb6a;
+        }
+
+        .ring-selector, .context-selector {
+            padding: 0.4rem;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 0.8rem;
+        }
+
+        .quick-add-group {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.25rem;
+            border-radius: 6px;
+        }
+
+        .btn-quick {
+            padding: 0.4rem 0.6rem;
+            border: none;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-quick:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .bulk-input {
+            width: 45px;
+            padding: 0.4rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 0.75rem;
+            text-align: center;
+        }
+
+        .bulk-input::-webkit-inner-spin-button {
+            opacity: 1;
+        }
+
+        .ring-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 400px;
+        }
+
+        #ring-svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* Legend for connection colors */
+        .legend {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            padding: 0.5rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            font-size: 0.75rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 3px;
+            border-radius: 2px;
+        }
+
+        .learning-panels {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow: hidden;
+        }
+
+        .panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel h3 {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #90caf9;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .data-panel {
+            flex: 0 0 auto;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-item.warning {
+            background: rgba(255, 152, 0, 0.2);
+            border: 1px solid rgba(255, 152, 0, 0.5);
+        }
+
+        .stat-item.danger {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid rgba(244, 67, 54, 0.5);
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #888;
+            margin-top: 0.15rem;
+        }
+
+        .ring-stats {
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ring-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.3rem 0;
+            font-size: 0.8rem;
+        }
+
+        .ring-stat .ring-name {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .ring-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .ring-count.over-limit {
+            color: #f44336;
+        }
+
+        /* Context breakdown */
+        .context-stats {
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .context-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.2rem 0;
+            font-size: 0.75rem;
+            color: #aaa;
+        }
+
+        .console-panel {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .console-content {
+            flex: 1;
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 0.75rem;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.7rem;
+            line-height: 1.4;
+        }
+
+        .console-section {
+            margin-bottom: 0.75rem;
+        }
+
+        .console-section-title {
+            color: #7ee787;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            font-size: 0.75rem;
+        }
+
+        .console-code {
+            color: #c9d1d9;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .console-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+
+        .console-keyword {
+            color: #ff7b72;
+        }
+
+        .console-string {
+            color: #a5d6ff;
+        }
+
+        .console-number {
+            color: #79c0ff;
+        }
+
+        .console-operation {
+            color: #ffa657;
+            margin-top: 0.4rem;
+            padding: 0.4rem;
+            background: rgba(255, 166, 87, 0.1);
+            border-radius: 4px;
+            border-left: 3px solid #ffa657;
+            font-size: 0.7rem;
+        }
+
+        .person-node {
+            cursor: pointer;
+        }
+
+        .person-node:hover .node-border {
+            stroke-width: 4;
+            stroke: #fff;
+        }
+
+        .person-node:hover .node-bg {
+            filter: brightness(1.3);
+        }
+
+        .person-node.selected .node-border {
+            stroke: #ff9800;
+            stroke-width: 4;
+        }
+
+        /* Connection line colors by type */
+        .connection-family {
+            stroke: #e91e63;
+            stroke-opacity: 0.6;
+        }
+
+        .connection-work {
+            stroke: #ff9800;
+            stroke-opacity: 0.5;
+        }
+
+        .connection-friends {
+            stroke: #4caf50;
+            stroke-opacity: 0.5;
+        }
+
+        .connection-to-you {
+            stroke: #64b5f6;
+            stroke-opacity: 0.3;
+            stroke-dasharray: 4,4;
+        }
+
+        .ring-circle {
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .status-message {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+
+        .status-message.visible {
+            opacity: 1;
+        }
+
+        .remove-btn {
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .person-node:hover .remove-btn {
+            opacity: 1;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            color: #fff;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 50;
+            max-width: 250px;
+            line-height: 1.4;
+        }
+
+        .tooltip.visible {
+            opacity: 1;
+        }
+
+        .tooltip-context {
+            color: #64b5f6;
+            font-weight: 500;
+        }
+
+        .tooltip-connections {
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            font-size: 0.75rem;
+            color: #aaa;
+        }
+
+        .discussion-callout {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            border-radius: 8px;
+            padding: 0.5rem;
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+        }
+
+        .discussion-callout h4 {
+            color: #ffc107;
+            font-size: 0.8rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .discussion-callout p {
+            color: #bbb;
+            line-height: 1.3;
+        }
+
+        /* You badge in center */
+        .you-label {
+            font-size: 14px;
+            font-weight: bold;
+            fill: #fff;
+            text-anchor: middle;
+        }
+
+        /* Profile Panel */
+        .profile-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 150;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .profile-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .profile-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: linear-gradient(145deg, #1e2a3a 0%, #162032 100%);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            z-index: 160;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .profile-panel.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .profile-header {
+            position: relative;
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .profile-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .profile-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .profile-photo {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid;
+            margin-bottom: 1rem;
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 0.25rem;
+        }
+
+        .profile-age {
+            font-size: 1rem;
+            color: #888;
+        }
+
+        .profile-context {
+            display: inline-block;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-top: 0.75rem;
+        }
+
+        .profile-body {
+            padding: 1.5rem 2rem;
+        }
+
+        .profile-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-section-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #888;
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-ring {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .profile-ring-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .profile-ring-name {
+            font-weight: 500;
+            color: #fff;
+        }
+
+        .profile-ring-desc {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .profile-bio {
+            color: #ccc;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .profile-connections {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .profile-connection-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.75rem;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #ccc;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .profile-connection-chip:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .profile-connection-chip img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+        }
+
+        .profile-connection-type {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            margin-left: 0.25rem;
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            text-align: center;
+        }
+
+        .profile-stat {
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .profile-stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .profile-stat-label {
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 0.75rem;
+            padding: 1.5rem 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .profile-actions button {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-move-ring {
+            background: rgba(100, 181, 246, 0.2);
+            color: #64b5f6;
+            border: 1px solid rgba(100, 181, 246, 0.3);
+        }
+
+        .btn-move-ring:hover {
+            background: rgba(100, 181, 246, 0.3);
+        }
+
+        .btn-remove-person {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+            border: 1px solid rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-remove-person:hover {
+            background: rgba(244, 67, 54, 0.3);
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .loading-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .loading-content {
+            text-align: center;
+            color: #fff;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-top-color: #64b5f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-progress {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><span>Dunbook</span> - Your Social Universe</h1>
+        <div class="header-controls">
+            <button id="btn-autofill" class="btn-autofill">Generate My Social Circle (150 people)</button>
+            <button id="btn-clear" class="btn-clear">Clear All</button>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <section class="visualization-panel">
+            <div class="visualization-header">
+                <h2>Your Relationships (You're in the center)</h2>
+                <div class="controls">
+                    <button id="btn-add" class="btn-add" style="padding: 0.5rem 1rem;">+ Custom Person</button>
+                    <div class="quick-add-group">
+                        <button id="btn-quick-add" class="btn-quick" title="Add 1 random person">+ 1 Random</button>
+                        <input type="number" id="bulk-add-count" min="1" max="50" value="5" class="bulk-input" title="Number to add">
+                        <button id="btn-bulk-add" class="btn-quick" title="Add multiple random people">+ Bulk</button>
+                    </div>
+                    <select id="quick-ring-select" class="ring-selector" title="Ring for quick-add">
+                        <option value="0">Inner</option>
+                        <option value="1">Close</option>
+                        <option value="2" selected>Casual</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Connection type legend -->
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e91e63;"></div>
+                    <span>Family</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff9800;"></div>
+                    <span>Coworkers</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4caf50;"></div>
+                    <span>Friends</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #64b5f6; opacity: 0.5;"></div>
+                    <span style="font-style: italic;">Your connection</span>
+                </div>
+            </div>
+
+            <div class="ring-container">
+                <svg id="ring-svg" viewBox="0 0 700 700"></svg>
+            </div>
+        </section>
+
+        <aside class="learning-panels">
+            <div class="panel data-panel">
+                <h3>Live Data</h3>
+                <div class="stats-grid">
+                    <div class="stat-item" id="stat-total">
+                        <div class="stat-value">0</div>
+                        <div class="stat-label">Total People</div>
+                    </div>
+                    <div class="stat-item" id="stat-remaining">
+                        <div class="stat-value">150</div>
+                        <div class="stat-label">Remaining</div>
+                    </div>
+                    <div class="stat-item" id="stat-connections">
+                        <div class="stat-value">0</div>
+                        <div class="stat-label">Connections</div>
+                    </div>
+                    <div class="stat-item" id="stat-groups">
+                        <div class="stat-value">0</div>
+                        <div class="stat-label">Social Groups</div>
+                    </div>
+                </div>
+
+                <div class="ring-stats" id="ring-stats"></div>
+                <div class="context-stats" id="context-stats"></div>
+
+                <div class="discussion-callout" id="discussion-callout" style="display: none;">
+                    <h4>PAUSE & DISCUSS</h4>
+                    <p id="discussion-text"></p>
+                </div>
+            </div>
+
+            <div class="panel console-panel">
+                <h3>Code Console (Data Structures)</h3>
+                <div class="console-content" id="console-content"></div>
+            </div>
+        </aside>
+    </main>
+
+    <div class="status-message" id="status-message"></div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <!-- Profile Panel Overlay -->
+    <div class="profile-overlay" id="profile-overlay"></div>
+    <div class="profile-panel" id="profile-panel">
+        <div class="profile-header">
+            <button class="profile-close" id="profile-close">&times;</button>
+            <img class="profile-photo" id="profile-photo" src="" alt="Profile photo">
+            <div class="profile-name" id="profile-name">Name</div>
+            <div class="profile-age" id="profile-age">Age</div>
+            <div class="profile-context" id="profile-context">Context</div>
+        </div>
+        <div class="profile-body">
+            <div class="profile-section">
+                <div class="profile-section-title">Relationship to You</div>
+                <div class="profile-ring" id="profile-ring">
+                    <div class="profile-ring-indicator" id="profile-ring-indicator"></div>
+                    <div>
+                        <div class="profile-ring-name" id="profile-ring-name">Ring Name</div>
+                        <div class="profile-ring-desc" id="profile-ring-desc">Description</div>
+                    </div>
+                </div>
+            </div>
+            <div class="profile-section">
+                <div class="profile-section-title">About</div>
+                <div class="profile-bio" id="profile-bio">Bio goes here...</div>
+            </div>
+            <div class="profile-section">
+                <div class="profile-section-title">Stats</div>
+                <div class="profile-stats">
+                    <div class="profile-stat">
+                        <div class="profile-stat-value" id="profile-stat-connections">0</div>
+                        <div class="profile-stat-label">Connections</div>
+                    </div>
+                    <div class="profile-stat">
+                        <div class="profile-stat-value" id="profile-stat-mutual">0</div>
+                        <div class="profile-stat-label">Mutual</div>
+                    </div>
+                    <div class="profile-stat">
+                        <div class="profile-stat-value" id="profile-stat-group">0</div>
+                        <div class="profile-stat-label">In Group</div>
+                    </div>
+                </div>
+            </div>
+            <div class="profile-section">
+                <div class="profile-section-title">Connected To</div>
+                <div class="profile-connections" id="profile-connections">
+                    <!-- Connection chips rendered here -->
+                </div>
+            </div>
+        </div>
+        <div class="profile-actions">
+            <button class="btn-move-ring" id="btn-move-ring">Move Ring</button>
+            <button class="btn-remove-person" id="btn-remove-profile">Remove</button>
+        </div>
+    </div>
+
+    <!-- Loading overlay for auto-fill -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <div class="loading-progress" id="loading-progress">Generating your social circle...</div>
+        </div>
+    </div>
+
+    <script>
+    /*
+    ============================================================================
+    ENHANCED DATA MODEL: Your Social Universe
+    ============================================================================
+
+    KEY CHANGES FROM BASIC VERSION:
+    1. YOU are always at the center (id: 0)
+    2. Each person has a CONTEXT (how you know them)
+    3. Connections have TYPES (family, work, friends)
+    4. People in same groups automatically connect to each other
+
+    PERSON TUPLE (expanded):
+    [id, name, age, photoUrl, ringLevel, contextType, contextGroup]
+     0    1     2      3          4           5            6
+
+    Example: [5, "Sarah", 32, "url", 1, "work", "techcorp"]
+    Meaning: Sarah, 32, in Close Friends ring, coworker at TechCorp
+
+    CONNECTION TUPLE:
+    [personId1, personId2, connectionType]
+
+    Types: "family", "work", "friends", "to_you"
+    ============================================================================
+    */
+
+    // ========================================================================
+    // SECTION 1: CONFIGURATION DICTIONARIES
+    // ========================================================================
+
+    /*
+     * RING CONFIGURATION
+     * Same as before, but note: Ring 0 is VERY close (family, best friends)
+     */
+    const RING_CONFIG = {
+        0: { name: "Inner Circle", limit: 5, color: "#e91e63", radius: 100 },
+        1: { name: "Close Friends", limit: 15, color: "#9c27b0", radius: 180 },
+        2: { name: "Casual", limit: 130, color: "#3f51b5", radius: 280 }
+    };
+
+    /*
+     * SOCIAL CONTEXTS DICTIONARY
+     * --------------------------
+     * This maps context types to their groups and typical ring placements.
+     *
+     * Structure: contextType -> { groups -> { name, typicalRing, color } }
+     *
+     * WHY? This lets us:
+     * 1. Auto-assign appropriate rings
+     * 2. Color-code by context in tooltips
+     * 3. Generate realistic social networks
+     */
+    const SOCIAL_CONTEXTS = {
+        family: {
+            name: "Family",
+            color: "#e91e63",
+            groups: {
+                spouse: { name: "Spouse", typicalRing: 0, maxCount: 1 },
+                child: { name: "Children", typicalRing: 0, maxCount: 3 },
+                sibling: { name: "Siblings", typicalRing: 0, maxCount: 4 },
+                parent: { name: "Parents", typicalRing: 0, maxCount: 2 },
+                extended: { name: "Extended Family", typicalRing: 1, maxCount: 15 }
+            }
+        },
+        work: {
+            name: "Work",
+            color: "#ff9800",
+            groups: {
+                pizza_palace: { name: "Pizza Palace", typicalRing: 2, maxCount: 12 },
+                techcorp: { name: "TechCorp Office", typicalRing: 1, maxCount: 25 },
+                library: { name: "City Library", typicalRing: 2, maxCount: 8 },
+                hospital: { name: "Memorial Hospital", typicalRing: 2, maxCount: 20 }
+            }
+        },
+        friends: {
+            name: "Friends",
+            color: "#4caf50",
+            groups: {
+                high_school: { name: "High School Friends", typicalRing: 2, maxCount: 20 },
+                college: { name: "College Friends", typicalRing: 1, maxCount: 15 },
+                band: { name: "The Band", typicalRing: 1, maxCount: 4 },
+                book_club: { name: "Book Club", typicalRing: 2, maxCount: 8 },
+                gym: { name: "Gym Buddies", typicalRing: 2, maxCount: 10 },
+                neighbors: { name: "Neighbors", typicalRing: 2, maxCount: 15 }
+            }
+        }
+    };
+
+    /*
+     * CONNECTION COLORS
+     * Maps connection types to visual colors
+     */
+    const CONNECTION_COLORS = {
+        family: "#e91e63",
+        work: "#ff9800",
+        friends: "#4caf50",
+        to_you: "#64b5f6"
+    };
+
+    // ========================================================================
+    // SECTION 2: DATA STRUCTURES (Model)
+    // ========================================================================
+
+    /*
+     * PERSON TUPLE STRUCTURE (expanded)
+     * ---------------------------------
+     * [id, name, age, photoUrl, ringLevel, contextType, contextGroup]
+     *  0    1     2      3          4           5            6
+     *
+     * contextType: "family", "work", or "friends"
+     * contextGroup: specific group like "techcorp", "band", "spouse"
+     */
+
+    // The main list of all people (array of tuples)
+    let peopleList = [];
+
+    // Set of active ring levels
+    let activeRingsSet = new Set();
+
+    // Set of active context groups (e.g., "work:techcorp", "friends:band")
+    let activeGroupsSet = new Set();
+
+    /*
+     * CONNECTIONS LIST (expanded)
+     * ---------------------------
+     * Each connection is now a TRIPLE: [id1, id2, type]
+     * Type is one of: "family", "work", "friends", "to_you"
+     */
+    let connectionsList = [];
+
+    // Counter for unique IDs (0 is reserved for YOU)
+    let nextId = 1;
+
+    // Recent operations for console display
+    let recentOperations = [];
+
+    // ========================================================================
+    // SECTION 3: TUPLE ACCESSORS
+    // ========================================================================
+
+    // Person tuple accessors
+    function getId(p)           { return p[0]; }
+    function getName(p)         { return p[1]; }
+    function getAge(p)          { return p[2]; }
+    function getPhotoUrl(p)     { return p[3]; }
+    function getRingLevel(p)    { return p[4]; }
+    function getContextType(p)  { return p[5]; }
+    function getContextGroup(p) { return p[6]; }
+
+    // Connection tuple accessors
+    function getConnId1(c)   { return c[0]; }
+    function getConnId2(c)   { return c[1]; }
+    function getConnType(c)  { return c[2]; }
+
+    // Create person tuple
+    function createPersonTuple(id, name, age, photoUrl, ringLevel, contextType, contextGroup) {
+        return [id, name, age, photoUrl, ringLevel, contextType, contextGroup];
+    }
+
+    // Create connection tuple
+    function createConnectionTuple(id1, id2, type) {
+        return [id1, id2, type];
+    }
+
+    // ========================================================================
+    // SECTION 4: NAME GENERATION
+    // ========================================================================
+
+    const FIRST_NAMES = [
+        "James", "Mary", "John", "Patricia", "Robert", "Jennifer", "Michael", "Linda",
+        "William", "Elizabeth", "David", "Barbara", "Richard", "Susan", "Joseph", "Jessica",
+        "Thomas", "Sarah", "Charles", "Karen", "Christopher", "Nancy", "Daniel", "Lisa",
+        "Matthew", "Betty", "Anthony", "Margaret", "Mark", "Sandra", "Donald", "Ashley",
+        "Steven", "Kimberly", "Paul", "Emily", "Andrew", "Donna", "Joshua", "Michelle",
+        "Kenneth", "Dorothy", "Kevin", "Carol", "Brian", "Amanda", "George", "Melissa",
+        "Timothy", "Deborah", "Ronald", "Stephanie", "Edward", "Rebecca", "Jason", "Sharon",
+        "Jeffrey", "Laura", "Ryan", "Cynthia", "Jacob", "Kathleen", "Gary", "Amy",
+        "Nicholas", "Angela", "Eric", "Shirley", "Jonathan", "Anna", "Stephen", "Brenda",
+        "Larry", "Pamela", "Justin", "Emma", "Scott", "Nicole", "Brandon", "Helen",
+        "Benjamin", "Samantha", "Samuel", "Katherine", "Raymond", "Christine", "Gregory", "Debra",
+        "Frank", "Rachel", "Alexander", "Carolyn", "Patrick", "Janet", "Raymond", "Catherine"
+    ];
+
+    const LAST_NAMES = [
+        "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis",
+        "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez", "Wilson", "Anderson", "Thomas",
+        "Taylor", "Moore", "Jackson", "Martin", "Lee", "Perez", "Thompson", "White",
+        "Harris", "Sanchez", "Clark", "Ramirez", "Lewis", "Robinson", "Walker", "Young",
+        "Allen", "King", "Wright", "Scott", "Torres", "Nguyen", "Hill", "Flores",
+        "Green", "Adams", "Nelson", "Baker", "Hall", "Rivera", "Campbell", "Mitchell",
+        "Carter", "Roberts", "Turner", "Phillips", "Evans", "Edwards", "Collins", "Stewart"
+    ];
+
+    function generateRandomName() {
+        const first = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
+        const last = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
+        return `${first} ${last}`;
+    }
+
+    function generateRandomAge(contextType, contextGroup) {
+        // Generate age appropriate for the context
+        if (contextType === "family") {
+            if (contextGroup === "child") return 5 + Math.floor(Math.random() * 20);
+            if (contextGroup === "parent") return 50 + Math.floor(Math.random() * 25);
+            if (contextGroup === "spouse") return 25 + Math.floor(Math.random() * 20);
+            if (contextGroup === "sibling") return 20 + Math.floor(Math.random() * 25);
+            return 20 + Math.floor(Math.random() * 50); // extended
+        }
+        if (contextType === "work") {
+            return 22 + Math.floor(Math.random() * 43); // working age
+        }
+        // friends - varied ages
+        if (contextGroup === "high_school") return 28 + Math.floor(Math.random() * 10);
+        if (contextGroup === "college") return 25 + Math.floor(Math.random() * 15);
+        return 20 + Math.floor(Math.random() * 45);
+    }
+
+    function generatePhotoUrl(id, contextType) {
+        // Use randomuser.me portraits based on id for variety
+        const gender = id % 2 === 0 ? "men" : "women";
+        const photoId = (id % 99) + 1;
+        return `https://randomuser.me/api/portraits/${gender}/${photoId}.jpg`;
+    }
+
+    // ========================================================================
+    // SECTION 5: CONTROLLER (Actions)
+    // ========================================================================
+
+    /*
+     * ADD A SINGLE PERSON
+     * Creates a person with given context and adds to appropriate ring
+     */
+    function addPerson(ringLevel, contextType, contextGroup) {
+        const ringConfig = RING_CONFIG[ringLevel];
+        const currentCount = countPeopleInRing(ringLevel);
+
+        // Check ring capacity
+        if (currentCount >= ringConfig.limit) {
+            showStatus(`${ringConfig.name} is full!`);
+            return null;
+        }
+
+        const id = nextId++;
+        const name = generateRandomName();
+        const age = generateRandomAge(contextType, contextGroup);
+        const photoUrl = generatePhotoUrl(id, contextType);
+
+        const person = createPersonTuple(id, name, age, photoUrl, ringLevel, contextType, contextGroup);
+        peopleList.push(person);
+
+        // Update sets
+        activeRingsSet.add(ringLevel);
+        activeGroupsSet.add(`${contextType}:${contextGroup}`);
+
+        // Create connection to YOU
+        connectionsList.push(createConnectionTuple(0, id, "to_you"));
+
+        // Connect to others in same group
+        connectToGroupMembers(person);
+
+        const groupInfo = SOCIAL_CONTEXTS[contextType].groups[contextGroup];
+        logOperation("ADD", `${name} (${groupInfo.name}) → ${ringConfig.name}`);
+
+        renderAll();
+        return person;
+    }
+
+    /*
+     * CONNECT TO GROUP MEMBERS
+     * When adding a person, connect them to others in their group
+     */
+    function connectToGroupMembers(newPerson) {
+        const contextType = getContextType(newPerson);
+        const contextGroup = getContextGroup(newPerson);
+        const newId = getId(newPerson);
+
+        // Find all people in the same group
+        const groupMembers = peopleList.filter(p =>
+            getId(p) !== newId &&
+            getContextType(p) === contextType &&
+            getContextGroup(p) === contextGroup
+        );
+
+        // Connect to some (not all) group members for realism
+        // Family: connect to all
+        // Work/Friends: connect to ~60% randomly
+        const connectionRate = contextType === "family" ? 1.0 : 0.6;
+
+        for (const member of groupMembers) {
+            if (Math.random() < connectionRate) {
+                connectionsList.push(createConnectionTuple(getId(member), newId, contextType));
+            }
+        }
+    }
+
+    /*
+     * REMOVE A PERSON
+     */
+    function removePerson(personId) {
+        if (personId === 0) {
+            showStatus("Can't remove yourself!");
+            return false;
+        }
+
+        const personIndex = peopleList.findIndex(p => getId(p) === personId);
+        if (personIndex === -1) return false;
+
+        const person = peopleList[personIndex];
+        const personName = getName(person);
+
+        // Remove from list
+        peopleList.splice(personIndex, 1);
+
+        // Remove all connections involving this person
+        connectionsList = connectionsList.filter(
+            c => getConnId1(c) !== personId && getConnId2(c) !== personId
+        );
+
+        // Update sets
+        updateActiveSets();
+
+        logOperation("REMOVE", `Removed ${personName}`);
+        renderAll();
+        return true;
+    }
+
+    /*
+     * COUNT PEOPLE IN RING
+     */
+    function countPeopleInRing(ringLevel) {
+        return peopleList.filter(p => getRingLevel(p) === ringLevel).length;
+    }
+
+    /*
+     * COUNT PEOPLE IN GROUP
+     */
+    function countPeopleInGroup(contextType, contextGroup) {
+        return peopleList.filter(p =>
+            getContextType(p) === contextType &&
+            getContextGroup(p) === contextGroup
+        ).length;
+    }
+
+    /*
+     * UPDATE ACTIVE SETS
+     */
+    function updateActiveSets() {
+        activeRingsSet.clear();
+        activeGroupsSet.clear();
+
+        for (const person of peopleList) {
+            activeRingsSet.add(getRingLevel(person));
+            activeGroupsSet.add(`${getContextType(person)}:${getContextGroup(person)}`);
+        }
+    }
+
+    /*
+     * CLEAR ALL
+     */
+    function clearAll() {
+        peopleList = [];
+        connectionsList = [];
+        activeRingsSet.clear();
+        activeGroupsSet.clear();
+        nextId = 1;
+        recentOperations = [];
+
+        logOperation("CLEAR", "All data cleared");
+        renderAll();
+    }
+
+    /*
+     * LOG OPERATION
+     */
+    function logOperation(type, description) {
+        recentOperations.unshift({ type, description, timestamp: new Date().toLocaleTimeString() });
+        if (recentOperations.length > 5) {
+            recentOperations = recentOperations.slice(0, 5);
+        }
+    }
+
+    // ========================================================================
+    // SECTION 6: AUTO-FILL DUNBAR CIRCLE
+    // ========================================================================
+
+    /*
+     * GENERATE FULL SOCIAL CIRCLE
+     * Creates a realistic 150-person social network with:
+     * - Family in inner circles
+     * - Close work/friend groups in middle
+     * - Casual acquaintances in outer ring
+     */
+    async function generateFullSocialCircle() {
+        showLoading(true);
+        clearAll();
+
+        // Define the social structure we want to create
+        const socialBlueprint = [
+            // Inner Circle (Ring 0) - 5 people
+            { type: "family", group: "spouse", ring: 0, count: 1 },
+            { type: "family", group: "child", ring: 0, count: 2 },
+            { type: "friends", group: "college", ring: 0, count: 1 },  // Best friend
+            { type: "family", group: "sibling", ring: 0, count: 1 },
+
+            // Close Friends (Ring 1) - 15 people
+            { type: "family", group: "parent", ring: 1, count: 2 },
+            { type: "family", group: "sibling", ring: 1, count: 2 },
+            { type: "work", group: "techcorp", ring: 1, count: 4 },   // Close coworkers
+            { type: "friends", group: "band", ring: 1, count: 3 },
+            { type: "friends", group: "college", ring: 1, count: 4 },
+
+            // Casual (Ring 2) - 130 people
+            { type: "family", group: "extended", ring: 2, count: 12 },
+            { type: "work", group: "techcorp", ring: 2, count: 18 },
+            { type: "work", group: "pizza_palace", ring: 2, count: 10 },
+            { type: "work", group: "hospital", ring: 2, count: 15 },
+            { type: "work", group: "library", ring: 2, count: 6 },
+            { type: "friends", group: "high_school", ring: 2, count: 20 },
+            { type: "friends", group: "college", ring: 2, count: 12 },
+            { type: "friends", group: "gym", ring: 2, count: 10 },
+            { type: "friends", group: "book_club", ring: 2, count: 7 },
+            { type: "friends", group: "neighbors", ring: 2, count: 15 },
+            { type: "friends", group: "band", ring: 2, count: 5 },    // Band fans/roadies
+        ];
+
+        let totalAdded = 0;
+        const totalToAdd = socialBlueprint.reduce((sum, b) => sum + b.count, 0);
+
+        // Process each blueprint entry
+        for (const blueprint of socialBlueprint) {
+            for (let i = 0; i < blueprint.count; i++) {
+                addPersonQuiet(blueprint.ring, blueprint.type, blueprint.group);
+                totalAdded++;
+
+                // Update loading progress
+                if (totalAdded % 10 === 0) {
+                    updateLoadingProgress(`Adding people... ${totalAdded}/${totalToAdd}`);
+                    // Small delay to show progress and prevent UI freeze
+                    await sleep(10);
+                }
+            }
+        }
+
+        // Add some cross-group connections for realism
+        updateLoadingProgress("Creating cross-group connections...");
+        await sleep(50);
+        addCrossGroupConnections();
+
+        showLoading(false);
+        logOperation("AUTOFILL", `Generated ${peopleList.length} people with ${connectionsList.length} connections`);
+        renderAll();
+
+        // Trigger discussion about the full circle
+        setTimeout(() => {
+            triggerDiscussion("full-circle");
+        }, 500);
+    }
+
+    /*
+     * ADD PERSON (Quiet version - no logging or rendering)
+     */
+    function addPersonQuiet(ringLevel, contextType, contextGroup) {
+        const id = nextId++;
+        const name = generateRandomName();
+        const age = generateRandomAge(contextType, contextGroup);
+        const photoUrl = generatePhotoUrl(id, contextType);
+
+        const person = createPersonTuple(id, name, age, photoUrl, ringLevel, contextType, contextGroup);
+        peopleList.push(person);
+
+        activeRingsSet.add(ringLevel);
+        activeGroupsSet.add(`${contextType}:${contextGroup}`);
+
+        // Connection to YOU
+        connectionsList.push(createConnectionTuple(0, id, "to_you"));
+
+        // Connect to group members
+        connectToGroupMembers(person);
+
+        return person;
+    }
+
+    /*
+     * ADD CROSS-GROUP CONNECTIONS
+     * Some people know each other across groups (realistic!)
+     */
+    function addCrossGroupConnections() {
+        // Some high school friends might also be gym buddies
+        const highSchool = peopleList.filter(p => getContextGroup(p) === "high_school");
+        const gym = peopleList.filter(p => getContextGroup(p) === "gym");
+
+        // Connect ~3 random pairs
+        for (let i = 0; i < 3 && highSchool.length > 0 && gym.length > 0; i++) {
+            const hs = highSchool[Math.floor(Math.random() * highSchool.length)];
+            const g = gym[Math.floor(Math.random() * gym.length)];
+            if (getId(hs) !== getId(g)) {
+                connectionsList.push(createConnectionTuple(getId(hs), getId(g), "friends"));
+            }
+        }
+
+        // Some college friends might work at techcorp
+        const college = peopleList.filter(p => getContextGroup(p) === "college");
+        const techcorp = peopleList.filter(p => getContextGroup(p) === "techcorp");
+
+        for (let i = 0; i < 4 && college.length > 0 && techcorp.length > 0; i++) {
+            const c = college[Math.floor(Math.random() * college.length)];
+            const t = techcorp[Math.floor(Math.random() * techcorp.length)];
+            if (getId(c) !== getId(t)) {
+                connectionsList.push(createConnectionTuple(getId(c), getId(t), "friends"));
+            }
+        }
+
+        // Extended family might be neighbors
+        const extended = peopleList.filter(p => getContextGroup(p) === "extended");
+        const neighbors = peopleList.filter(p => getContextGroup(p) === "neighbors");
+
+        for (let i = 0; i < 2 && extended.length > 0 && neighbors.length > 0; i++) {
+            const e = extended[Math.floor(Math.random() * extended.length)];
+            const n = neighbors[Math.floor(Math.random() * neighbors.length)];
+            if (getId(e) !== getId(n)) {
+                connectionsList.push(createConnectionTuple(getId(e), getId(n), "family"));
+            }
+        }
+    }
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // ========================================================================
+    // SECTION 7: VIEW (Rendering)
+    // ========================================================================
+
+    function renderAll() {
+        renderRings();
+        renderStats();
+        renderConsole();
+    }
+
+    /*
+     * RENDER RINGS (SVG)
+     */
+    function renderRings() {
+        const svg = document.getElementById('ring-svg');
+        const centerX = 350;
+        const centerY = 350;
+
+        svg.innerHTML = '';
+
+        // Group for connections (behind everything)
+        const connectionsGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        connectionsGroup.id = 'connections-group';
+        svg.appendChild(connectionsGroup);
+
+        // Draw ring circles
+        for (let ring = 2; ring >= 0; ring--) {
+            const config = RING_CONFIG[ring];
+            const count = countPeopleInRing(ring);
+            const isOverLimit = count > config.limit;
+
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', centerX);
+            circle.setAttribute('cy', centerY);
+            circle.setAttribute('r', config.radius);
+            circle.setAttribute('class', 'ring-circle');
+            circle.setAttribute('stroke', config.color);
+            circle.setAttribute('stroke-opacity', isOverLimit ? '0.8' : '0.3');
+            circle.setAttribute('fill', config.color);
+            circle.setAttribute('fill-opacity', Math.min(count / config.limit, 1) * 0.1);
+
+            if (isOverLimit) {
+                circle.setAttribute('stroke-dasharray', '10,5');
+                circle.setAttribute('stroke-width', '3');
+            }
+
+            svg.appendChild(circle);
+
+            // Ring label
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', centerX);
+            label.setAttribute('y', centerY - config.radius + 15);
+            label.setAttribute('text-anchor', 'middle');
+            label.setAttribute('fill', config.color);
+            label.setAttribute('font-size', '11');
+            label.setAttribute('opacity', '0.6');
+            label.textContent = `${config.name} (${count}/${config.limit})`;
+            svg.appendChild(label);
+        }
+
+        // Draw YOU in the center
+        const youGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+        const youCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        youCircle.setAttribute('cx', centerX);
+        youCircle.setAttribute('cy', centerY);
+        youCircle.setAttribute('r', '30');
+        youCircle.setAttribute('fill', '#64b5f6');
+        youCircle.setAttribute('stroke', '#fff');
+        youCircle.setAttribute('stroke-width', '3');
+        youGroup.appendChild(youCircle);
+
+        const youText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        youText.setAttribute('x', centerX);
+        youText.setAttribute('y', centerY + 5);
+        youText.setAttribute('class', 'you-label');
+        youText.textContent = 'YOU';
+        youGroup.appendChild(youText);
+
+        svg.appendChild(youGroup);
+
+        // Position map for connections
+        const positionMap = new Map();
+        positionMap.set(0, { x: centerX, y: centerY }); // YOU
+
+        // Draw people on rings
+        for (let ring = 0; ring <= 2; ring++) {
+            const peopleInRing = peopleList.filter(p => getRingLevel(p) === ring);
+            const ringRadius = RING_CONFIG[ring].radius;
+
+            peopleInRing.forEach((person, index) => {
+                const angle = (2 * Math.PI * index / peopleInRing.length) - Math.PI / 2;
+                const x = centerX + ringRadius * Math.cos(angle);
+                const y = centerY + ringRadius * Math.sin(angle);
+
+                positionMap.set(getId(person), { x, y });
+
+                const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                group.setAttribute('class', 'person-node');
+                group.setAttribute('data-id', getId(person));
+
+                // Clip path for circular photo
+                const clipId = `clip-${getId(person)}`;
+                const clipPath = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+                clipPath.setAttribute('id', clipId);
+                const clipCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                clipCircle.setAttribute('cx', x);
+                clipCircle.setAttribute('cy', y);
+                clipCircle.setAttribute('r', '16');
+                clipPath.appendChild(clipCircle);
+                svg.appendChild(clipPath);
+
+                // Background with context color
+                const contextColor = SOCIAL_CONTEXTS[getContextType(person)].color;
+                const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                bgCircle.setAttribute('cx', x);
+                bgCircle.setAttribute('cy', y);
+                bgCircle.setAttribute('r', '18');
+                bgCircle.setAttribute('fill', contextColor);
+                bgCircle.setAttribute('class', 'node-bg');
+                group.appendChild(bgCircle);
+
+                // Photo
+                const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+                image.setAttribute('x', x - 16);
+                image.setAttribute('y', y - 16);
+                image.setAttribute('width', '32');
+                image.setAttribute('height', '32');
+                image.setAttribute('href', getPhotoUrl(person));
+                image.setAttribute('clip-path', `url(#${clipId})`);
+                image.setAttribute('style', 'pointer-events: none;');
+                group.appendChild(image);
+
+                // Border (larger, no jitter)
+                const border = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                border.setAttribute('cx', x);
+                border.setAttribute('cy', y);
+                border.setAttribute('r', '18');
+                border.setAttribute('fill', 'none');
+                border.setAttribute('stroke', '#fff');
+                border.setAttribute('stroke-width', '2');
+                border.setAttribute('class', 'node-border');
+                border.setAttribute('style', 'transition: stroke-width 0.15s, stroke 0.15s;');
+                group.appendChild(border);
+
+                // Larger clickable area (invisible)
+                const clickArea = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                clickArea.setAttribute('cx', x);
+                clickArea.setAttribute('cy', y);
+                clickArea.setAttribute('r', '22');
+                clickArea.setAttribute('fill', 'transparent');
+                clickArea.setAttribute('style', 'cursor: pointer;');
+                group.appendChild(clickArea);
+
+                // Events - click opens profile
+                group.addEventListener('click', (e) => openProfile(getId(person)));
+                group.addEventListener('mouseenter', (e) => showTooltip(e, person));
+                group.addEventListener('mouseleave', hideTooltip);
+
+                svg.appendChild(group);
+            });
+        }
+
+        // Draw connections (skip "to_you" connections for clarity, or make them very faint)
+        for (const conn of connectionsList) {
+            const id1 = getConnId1(conn);
+            const id2 = getConnId2(conn);
+            const type = getConnType(conn);
+
+            const pos1 = positionMap.get(id1);
+            const pos2 = positionMap.get(id2);
+
+            if (pos1 && pos2) {
+                // Skip drawing "to_you" connections if there are many people (too cluttered)
+                if (type === "to_you" && peopleList.length > 30) continue;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', pos1.x);
+                line.setAttribute('y1', pos1.y);
+                line.setAttribute('x2', pos2.x);
+                line.setAttribute('y2', pos2.y);
+                line.setAttribute('class', `connection-${type}`);
+                line.setAttribute('stroke-width', type === "to_you" ? '1' : '1.5');
+                connectionsGroup.appendChild(line);
+            }
+        }
+    }
+
+    /*
+     * RENDER STATS
+     */
+    function renderStats() {
+        const total = peopleList.length;
+        const remaining = 150 - total;
+        const connections = connectionsList.length;
+        const groups = activeGroupsSet.size;
+
+        document.querySelector('#stat-total .stat-value').textContent = total;
+        document.querySelector('#stat-remaining .stat-value').textContent = Math.max(0, remaining);
+        document.querySelector('#stat-connections .stat-value').textContent = connections;
+        document.querySelector('#stat-groups .stat-value').textContent = groups;
+
+        // Warning classes
+        const totalStat = document.getElementById('stat-total');
+        const remainingStat = document.getElementById('stat-remaining');
+        totalStat.className = 'stat-item';
+        remainingStat.className = 'stat-item';
+
+        if (total >= 150) {
+            totalStat.classList.add('danger');
+            remainingStat.classList.add('danger');
+        } else if (total >= 120) {
+            totalStat.classList.add('warning');
+            remainingStat.classList.add('warning');
+        }
+
+        // Ring stats
+        const ringStatsContainer = document.getElementById('ring-stats');
+        ringStatsContainer.innerHTML = '';
+
+        for (let ring = 0; ring <= 2; ring++) {
+            const config = RING_CONFIG[ring];
+            const count = countPeopleInRing(ring);
+            const isOver = count > config.limit;
+
+            const div = document.createElement('div');
+            div.className = 'ring-stat';
+            div.innerHTML = `
+                <span class="ring-name">
+                    <span class="ring-indicator" style="background: ${config.color}"></span>
+                    ${config.name}
+                </span>
+                <span class="ring-count ${isOver ? 'over-limit' : ''}">${count}/${config.limit}</span>
+            `;
+            ringStatsContainer.appendChild(div);
+        }
+
+        // Context stats
+        const contextStatsContainer = document.getElementById('context-stats');
+        contextStatsContainer.innerHTML = '<div style="font-size: 0.8rem; color: #90caf9; margin-bottom: 0.3rem;">By Context:</div>';
+
+        // Group by context type
+        for (const [ctxType, ctxData] of Object.entries(SOCIAL_CONTEXTS)) {
+            const typeCount = peopleList.filter(p => getContextType(p) === ctxType).length;
+            if (typeCount > 0) {
+                const div = document.createElement('div');
+                div.className = 'context-stat';
+                div.innerHTML = `
+                    <span style="color: ${ctxData.color}">${ctxData.name}</span>
+                    <span>${typeCount}</span>
+                `;
+                contextStatsContainer.appendChild(div);
+            }
+        }
+    }
+
+    /*
+     * RENDER CONSOLE
+     */
+    function renderConsole() {
+        const consoleEl = document.getElementById('console-content');
+        let html = '';
+
+        // Person tuple structure explanation
+        html += '<div class="console-section">';
+        html += '<div class="console-section-title">// PERSON TUPLE STRUCTURE</div>';
+        html += '<div class="console-code">';
+        html += '<span class="console-comment">// [id, name, age, photoUrl, ringLevel, contextType, contextGroup]</span>\n';
+        html += '<span class="console-comment">//  0    1     2      3          4           5            6</span>';
+        html += '</div></div>';
+
+        // Sample people
+        html += '<div class="console-section">';
+        html += '<div class="console-section-title">// PEOPLE LIST (Sample)</div>';
+        html += '<div class="console-code">';
+        html += `<span class="console-comment">// ${peopleList.length} people total</span>\n`;
+
+        const samples = peopleList.slice(0, 4);
+        samples.forEach((p, i) => {
+            html += `[<span class="console-number">${getId(p)}</span>, `;
+            html += `<span class="console-string">"${getName(p)}"</span>, `;
+            html += `<span class="console-number">${getAge(p)}</span>, `;
+            html += `<span class="console-string">"..."</span>, `;
+            html += `<span class="console-number">${getRingLevel(p)}</span>, `;
+            html += `<span class="console-string">"${getContextType(p)}"</span>, `;
+            html += `<span class="console-string">"${getContextGroup(p)}"</span>]`;
+            html += i < samples.length - 1 ? ',\n' : '';
+        });
+        if (peopleList.length > 4) {
+            html += `\n<span class="console-comment">// ... and ${peopleList.length - 4} more</span>`;
+        }
+        html += '</div></div>';
+
+        // Connection structure
+        html += '<div class="console-section">';
+        html += '<div class="console-section-title">// CONNECTION TUPLE</div>';
+        html += '<div class="console-code">';
+        html += '<span class="console-comment">// [personId1, personId2, connectionType]</span>\n';
+        html += `<span class="console-comment">// Types: "family", "work", "friends", "to_you"</span>\n`;
+        html += `<span class="console-comment">// ${connectionsList.length} total connections</span>`;
+        html += '</div></div>';
+
+        // Active groups set
+        html += '<div class="console-section">';
+        html += '<div class="console-section-title">// ACTIVE GROUPS (Set)</div>';
+        html += '<div class="console-code">';
+        html += '<span class="console-keyword">Set</span> {\n';
+        const groupsArr = Array.from(activeGroupsSet).slice(0, 6);
+        groupsArr.forEach((g, i) => {
+            html += `  <span class="console-string">"${g}"</span>${i < groupsArr.length - 1 ? ',' : ''}\n`;
+        });
+        if (activeGroupsSet.size > 6) {
+            html += `  <span class="console-comment">// ... and ${activeGroupsSet.size - 6} more</span>\n`;
+        }
+        html += '}';
+        html += '</div></div>';
+
+        // Recent operations
+        if (recentOperations.length > 0) {
+            html += '<div class="console-section">';
+            html += '<div class="console-section-title">// RECENT OPERATIONS</div>';
+            recentOperations.forEach(op => {
+                html += `<div class="console-operation">`;
+                html += `<strong>${op.type}</strong> ${op.description}`;
+                html += `</div>`;
+            });
+            html += '</div>';
+        }
+
+        consoleEl.innerHTML = html;
+    }
+
+    // ========================================================================
+    // SECTION 8: UI HELPERS
+    // ========================================================================
+
+    // Currently viewed profile person ID
+    let currentProfileId = null;
+
+    /*
+     * GENERATE BIO
+     * Creates a procedural biography based on person's context
+     */
+    function generateBio(person) {
+        const name = getName(person).split(' ')[0];
+        const age = getAge(person);
+        const contextType = getContextType(person);
+        const contextGroup = getContextGroup(person);
+        const groupInfo = SOCIAL_CONTEXTS[contextType].groups[contextGroup];
+
+        const bios = {
+            family: {
+                spouse: [
+                    `You and ${name} have been together for ${Math.floor(age/3)} years. ${name} is your rock, your partner in crime, and the person who knows all your weird habits.`,
+                    `${name} is the one who laughs at your jokes even when they're not funny. You met at a coffee shop ${Math.floor(age/4)} years ago.`,
+                ],
+                child: [
+                    `${name} is ${age} years old and growing up way too fast. You remember when they couldn't even tie their own shoes.`,
+                    `At ${age}, ${name} is full of energy and curiosity. They ask "why" about everything, and honestly, you've learned a lot trying to answer.`,
+                ],
+                sibling: [
+                    `${name} has been your sibling your whole life - through the fights, the secrets, and the inside jokes nobody else understands.`,
+                    `Growing up with ${name} was an adventure. You know each other's embarrassing stories and have sworn to never tell.`,
+                ],
+                parent: [
+                    `${name} has been there since day one. At ${age}, they're still giving you advice - whether you ask for it or not.`,
+                    `Your relationship with ${name} has evolved over the years. Now you actually enjoy calling them on Sundays.`,
+                ],
+                extended: [
+                    `You see ${name} at family gatherings and holidays. There's always that moment of "wait, how are we related again?"`,
+                    `${name} is the family member who always asks about your job and actually seems interested. You appreciate that.`,
+                ],
+            },
+            work: {
+                pizza_palace: [
+                    `${name} works the ${age > 30 ? 'day' : 'night'} shift at Pizza Palace. You've bonded over terrible customer stories and free pizza.`,
+                    `You know ${name} from Pizza Palace. They make the best garlic knots and always save you the good shifts.`,
+                ],
+                techcorp: [
+                    `${name} is on your team at TechCorp. You've survived multiple deadlines together and that creates a special bond.`,
+                    `You met ${name} in a meeting that should have been an email. Now you Slack each other memes during boring presentations.`,
+                ],
+                library: [
+                    `${name} works at the City Library. They always set aside the good books for you before they hit the shelves.`,
+                    `You know ${name} from the library. They remember your reading preferences better than any algorithm.`,
+                ],
+                hospital: [
+                    `${name} works at Memorial Hospital. You've seen them handle stressful situations with grace that's honestly inspiring.`,
+                    `You know ${name} from the hospital. They always have the best snacks hidden at their desk.`,
+                ],
+            },
+            friends: {
+                high_school: [
+                    `You've known ${name} since high school. They've seen your embarrassing phases and somehow still talk to you.`,
+                    `${name} was in your ${age % 2 === 0 ? 'chemistry' : 'English'} class back in high school. You reconnected years later.`,
+                ],
+                college: [
+                    `${name} was your college ${age % 2 === 0 ? 'roommate' : 'study buddy'}. You survived finals week together - multiple times.`,
+                    `You met ${name} at a college party and ended up talking about philosophy until 3 AM. You've been friends since.`,
+                ],
+                band: [
+                    `${name} plays ${age % 3 === 0 ? 'drums' : age % 3 === 1 ? 'bass' : 'guitar'} in the band. Your jam sessions are legendary.`,
+                    `You and ${name} started the band in a garage. The neighbors complained, but the dream survived.`,
+                ],
+                book_club: [
+                    `${name} has the best book recommendations. They also bring the best snacks to book club meetings.`,
+                    `You and ${name} always disagree about book endings. The arguments are half the fun of book club.`,
+                ],
+                gym: [
+                    `${name} is your gym buddy. They're the only reason you actually show up at 6 AM sometimes.`,
+                    `You met ${name} at the gym. They spotted you once and now you're accountabilibuddies.`,
+                ],
+                neighbors: [
+                    `${name} lives ${age % 3 === 0 ? 'next door' : 'down the street'}. You wave at each other and occasionally borrow sugar.`,
+                    `You know ${name} from the neighborhood. They're the one who watches your plants when you travel.`,
+                ],
+            },
+        };
+
+        const contextBios = bios[contextType]?.[contextGroup] || [`You know ${name} through ${groupInfo.name}.`];
+        return contextBios[Math.floor(Math.random() * contextBios.length)];
+    }
+
+    /*
+     * OPEN PROFILE PANEL
+     */
+    function openProfile(personId) {
+        const person = peopleList.find(p => getId(p) === personId);
+        if (!person) return;
+
+        currentProfileId = personId;
+        hideTooltip();
+
+        const contextType = getContextType(person);
+        const contextGroup = getContextGroup(person);
+        const ringLevel = getRingLevel(person);
+        const groupInfo = SOCIAL_CONTEXTS[contextType].groups[contextGroup];
+        const ringConfig = RING_CONFIG[ringLevel];
+        const contextColor = SOCIAL_CONTEXTS[contextType].color;
+
+        // Update profile header
+        document.getElementById('profile-photo').src = getPhotoUrl(person);
+        document.getElementById('profile-photo').style.borderColor = contextColor;
+        document.getElementById('profile-name').textContent = getName(person);
+        document.getElementById('profile-age').textContent = `${getAge(person)} years old`;
+
+        const contextEl = document.getElementById('profile-context');
+        contextEl.textContent = groupInfo.name;
+        contextEl.style.background = contextColor + '33';
+        contextEl.style.color = contextColor;
+
+        // Update ring info
+        document.getElementById('profile-ring-indicator').style.background = ringConfig.color;
+        document.getElementById('profile-ring-name').textContent = ringConfig.name;
+
+        const ringDescs = {
+            0: "Your closest relationships - daily contact",
+            1: "Good friends you see regularly - weekly contact",
+            2: "Acquaintances you know - occasional contact"
+        };
+        document.getElementById('profile-ring-desc').textContent = ringDescs[ringLevel];
+
+        // Generate and set bio
+        document.getElementById('profile-bio').textContent = generateBio(person);
+
+        // Calculate stats
+        const personConnections = connectionsList.filter(
+            c => (getConnId1(c) === personId || getConnId2(c) === personId) &&
+                 getConnType(c) !== "to_you"
+        );
+        const groupMembers = peopleList.filter(p =>
+            getContextType(p) === contextType &&
+            getContextGroup(p) === contextGroup
+        ).length;
+
+        document.getElementById('profile-stat-connections').textContent = personConnections.length;
+        document.getElementById('profile-stat-mutual').textContent = personConnections.length; // All are mutual to you
+        document.getElementById('profile-stat-group').textContent = groupMembers;
+
+        // Build connections list
+        const connectionsEl = document.getElementById('profile-connections');
+        connectionsEl.innerHTML = '';
+
+        const connectedPeople = personConnections.slice(0, 8).map(c => {
+            const otherId = getConnId1(c) === personId ? getConnId2(c) : getConnId1(c);
+            return { person: peopleList.find(p => getId(p) === otherId), type: getConnType(c) };
+        }).filter(cp => cp.person);
+
+        if (connectedPeople.length === 0) {
+            connectionsEl.innerHTML = '<span style="color: #666; font-size: 0.85rem;">No direct connections to others yet</span>';
+        } else {
+            connectedPeople.forEach(({ person: cp, type }) => {
+                const chip = document.createElement('div');
+                chip.className = 'profile-connection-chip';
+                chip.innerHTML = `
+                    <img src="${getPhotoUrl(cp)}" alt="${getName(cp)}">
+                    <span>${getName(cp).split(' ')[0]}</span>
+                    <span class="profile-connection-type" style="background: ${CONNECTION_COLORS[type]}33; color: ${CONNECTION_COLORS[type]}">${type}</span>
+                `;
+                chip.addEventListener('click', () => openProfile(getId(cp)));
+                connectionsEl.appendChild(chip);
+            });
+
+            if (personConnections.length > 8) {
+                const more = document.createElement('div');
+                more.className = 'profile-connection-chip';
+                more.style.background = 'rgba(255,255,255,0.05)';
+                more.textContent = `+${personConnections.length - 8} more`;
+                connectionsEl.appendChild(more);
+            }
+        }
+
+        // Show panel
+        document.getElementById('profile-overlay').classList.add('visible');
+        document.getElementById('profile-panel').classList.add('visible');
+    }
+
+    /*
+     * CLOSE PROFILE PANEL
+     */
+    function closeProfile() {
+        document.getElementById('profile-overlay').classList.remove('visible');
+        document.getElementById('profile-panel').classList.remove('visible');
+        currentProfileId = null;
+    }
+
+    /*
+     * MOVE PERSON TO DIFFERENT RING
+     */
+    function movePersonRing(personId) {
+        const person = peopleList.find(p => getId(p) === personId);
+        if (!person) return;
+
+        const currentRing = getRingLevel(person);
+        const ringNames = Object.values(RING_CONFIG).map((r, i) => `${i}: ${r.name}`).join('\n');
+        const newRing = prompt(`Move ${getName(person)} to which ring?\n\n${ringNames}\n\nEnter 0, 1, or 2:`, currentRing);
+
+        if (newRing === null) return;
+
+        const ringLevel = parseInt(newRing);
+        if (isNaN(ringLevel) || ringLevel < 0 || ringLevel > 2) {
+            showStatus('Invalid ring number');
+            return;
+        }
+
+        if (ringLevel === currentRing) {
+            showStatus('Already in that ring');
+            return;
+        }
+
+        // Check capacity
+        const count = countPeopleInRing(ringLevel);
+        if (count >= RING_CONFIG[ringLevel].limit) {
+            showStatus(`${RING_CONFIG[ringLevel].name} is full!`);
+            return;
+        }
+
+        // Update the person's ring level (modify tuple in place)
+        person[4] = ringLevel;
+
+        updateActiveSets();
+        logOperation("MOVE", `${getName(person)} → ${RING_CONFIG[ringLevel].name}`);
+        renderAll();
+        openProfile(personId); // Refresh profile
+    }
+
+    function showTooltip(event, person) {
+        const tooltip = document.getElementById('tooltip');
+        const contextType = getContextType(person);
+        const contextGroup = getContextGroup(person);
+        const groupInfo = SOCIAL_CONTEXTS[contextType].groups[contextGroup];
+        const ringName = RING_CONFIG[getRingLevel(person)].name;
+
+        tooltip.innerHTML = `
+            <strong>${getName(person)}</strong>, ${getAge(person)}<br>
+            <span class="tooltip-context" style="color: ${SOCIAL_CONTEXTS[contextType].color}">
+                ${groupInfo.name}
+            </span><br>
+            <small style="color: #888;">Click to view profile</small>
+        `;
+
+        const rect = event.target.getBoundingClientRect();
+        tooltip.style.left = `${rect.left + rect.width / 2}px`;
+        tooltip.style.top = `${rect.top - 10}px`;
+        tooltip.style.transform = 'translate(-50%, -100%)';
+        tooltip.classList.add('visible');
+    }
+
+    function hideTooltip() {
+        document.getElementById('tooltip').classList.remove('visible');
+    }
+
+    function showStatus(message) {
+        const statusEl = document.getElementById('status-message');
+        statusEl.textContent = message;
+        statusEl.classList.add('visible');
+        setTimeout(() => statusEl.classList.remove('visible'), 3000);
+    }
+
+    function showLoading(visible) {
+        const overlay = document.getElementById('loading-overlay');
+        overlay.classList.toggle('visible', visible);
+    }
+
+    function updateLoadingProgress(text) {
+        document.getElementById('loading-progress').textContent = text;
+    }
+
+    function triggerDiscussion(type) {
+        const callout = document.getElementById('discussion-callout');
+        const textEl = document.getElementById('discussion-text');
+
+        const discussions = {
+            "full-circle": "You now have a complete Dunbar's Circle! Notice how people cluster by " +
+                "context (family, work, friends). In real life, these clusters rarely overlap much. " +
+                "How does your actual social network compare?",
+            "ring-full": "This ring is at capacity. In real life, what happens when you can't " +
+                "maintain more close relationships? Do old ones fade, or do new ones stay shallow?",
+        };
+
+        if (discussions[type]) {
+            textEl.textContent = discussions[type];
+            callout.style.display = 'block';
+            setTimeout(() => { callout.style.display = 'none'; }, 20000);
+        }
+    }
+
+    // ========================================================================
+    // SECTION 8b: CUSTOM PERSON FORM
+    // ========================================================================
+
+    /*
+     * OPEN ADD PERSON MODAL
+     * Shows a form to add a custom person with all their details
+     */
+    function openAddPersonModal() {
+        // Create modal if it doesn't exist
+        let modal = document.getElementById('add-person-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'add-person-modal';
+            modal.className = 'profile-panel';
+            modal.style.maxWidth = '450px';
+            modal.innerHTML = `
+                <div class="profile-header" style="padding: 1.5rem;">
+                    <button class="profile-close" onclick="closeAddPersonModal()">&times;</button>
+                    <div class="profile-name" style="margin-top: 0;">Add New Person</div>
+                    <div class="profile-age">Create a custom connection</div>
+                </div>
+                <div class="profile-body" style="padding: 1rem 1.5rem;">
+                    <div class="profile-section">
+                        <div class="profile-section-title">Basic Info</div>
+                        <input type="text" id="custom-name" placeholder="Full Name" style="width: 100%; padding: 0.75rem; margin-bottom: 0.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 0.95rem;">
+                        <input type="number" id="custom-age" placeholder="Age" min="1" max="120" style="width: 100%; padding: 0.75rem; margin-bottom: 0.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 0.95rem;">
+                        <input type="url" id="custom-photo" placeholder="Photo URL (optional)" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 0.95rem;">
+                        <small style="color: #666; display: block; margin-top: 0.25rem;">Leave empty for random avatar</small>
+                    </div>
+                    <div class="profile-section">
+                        <div class="profile-section-title">How do you know them?</div>
+                        <select id="custom-context" style="width: 100%; padding: 0.75rem; margin-bottom: 0.5rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(30,40,50,1); color: #fff; font-size: 0.95rem;">
+                            <optgroup label="Family">
+                                <option value="family:spouse">Spouse</option>
+                                <option value="family:child">Child</option>
+                                <option value="family:sibling">Sibling</option>
+                                <option value="family:parent">Parent</option>
+                                <option value="family:extended">Extended Family</option>
+                            </optgroup>
+                            <optgroup label="Work">
+                                <option value="work:pizza_palace">Pizza Palace</option>
+                                <option value="work:techcorp">TechCorp Office</option>
+                                <option value="work:library">City Library</option>
+                                <option value="work:hospital">Memorial Hospital</option>
+                            </optgroup>
+                            <optgroup label="Friends">
+                                <option value="friends:high_school">High School Friends</option>
+                                <option value="friends:college">College Friends</option>
+                                <option value="friends:band">The Band</option>
+                                <option value="friends:book_club">Book Club</option>
+                                <option value="friends:gym">Gym Buddies</option>
+                                <option value="friends:neighbors">Neighbors</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="profile-section">
+                        <div class="profile-section-title">Closeness</div>
+                        <select id="custom-ring" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(30,40,50,1); color: #fff; font-size: 0.95rem;">
+                            <option value="0">Inner Circle (closest - limit 5)</option>
+                            <option value="1">Close Friends (limit 15)</option>
+                            <option value="2" selected>Casual (acquaintances - limit 130)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="profile-actions">
+                    <button class="btn-move-ring" onclick="closeAddPersonModal()">Cancel</button>
+                    <button style="flex: 1; padding: 0.75rem; border: none; border-radius: 8px; background: #4caf50; color: white; font-size: 0.9rem; cursor: pointer;" onclick="submitCustomPerson()">Add Person</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // Reset form
+        document.getElementById('custom-name').value = '';
+        document.getElementById('custom-age').value = '';
+        document.getElementById('custom-photo').value = '';
+
+        // Show modal
+        document.getElementById('profile-overlay').classList.add('visible');
+        modal.classList.add('visible');
+    }
+
+    function closeAddPersonModal() {
+        const modal = document.getElementById('add-person-modal');
+        if (modal) modal.classList.remove('visible');
+        document.getElementById('profile-overlay').classList.remove('visible');
+    }
+
+    /*
+     * QUICK ADD - Add a single random placeholder person
+     */
+    function quickAddPerson() {
+        const ringLevel = parseInt(document.getElementById('quick-ring-select').value);
+        const ringConfig = RING_CONFIG[ringLevel];
+        const currentCount = countPeopleInRing(ringLevel);
+
+        if (currentCount >= ringConfig.limit) {
+            showStatus(`${ringConfig.name} is full!`);
+            triggerDiscussion("ring-full");
+            return;
+        }
+
+        // Pick a random context appropriate for the ring
+        const contextOptions = getContextOptionsForRing(ringLevel);
+        const randomContext = contextOptions[Math.floor(Math.random() * contextOptions.length)];
+
+        addPerson(ringLevel, randomContext.type, randomContext.group);
+    }
+
+    /*
+     * BULK ADD - Add multiple random placeholder people
+     */
+    async function bulkAddPeople() {
+        const count = parseInt(document.getElementById('bulk-add-count').value) || 5;
+        const ringLevel = parseInt(document.getElementById('quick-ring-select').value);
+        const ringConfig = RING_CONFIG[ringLevel];
+
+        if (count < 1 || count > 50) {
+            showStatus('Please enter a number between 1 and 50');
+            return;
+        }
+
+        const available = ringConfig.limit - countPeopleInRing(ringLevel);
+        const toAdd = Math.min(count, available);
+
+        if (toAdd === 0) {
+            showStatus(`${ringConfig.name} is full!`);
+            triggerDiscussion("ring-full");
+            return;
+        }
+
+        if (toAdd < count) {
+            showStatus(`Only adding ${toAdd} (ring capacity)`);
+        }
+
+        // Add people with slight delay for visual feedback
+        for (let i = 0; i < toAdd; i++) {
+            const contextOptions = getContextOptionsForRing(ringLevel);
+            const randomContext = contextOptions[Math.floor(Math.random() * contextOptions.length)];
+            addPersonQuiet(ringLevel, randomContext.type, randomContext.group);
+
+            // Render every few additions for visual feedback
+            if (i % 5 === 4 || i === toAdd - 1) {
+                renderAll();
+                await sleep(30);
+            }
+        }
+
+        logOperation("BULK ADD", `Added ${toAdd} people to ${ringConfig.name}`);
+        showStatus(`Added ${toAdd} people to ${ringConfig.name}`);
+
+        // Check Dunbar limit
+        if (peopleList.length >= 150) {
+            triggerDiscussion("dunbar-reached");
+        }
+    }
+
+    /*
+     * GET CONTEXT OPTIONS FOR RING
+     * Returns appropriate contexts based on ring level
+     */
+    function getContextOptionsForRing(ringLevel) {
+        const options = [];
+
+        if (ringLevel === 0) {
+            // Inner circle - family and very close friends
+            options.push({ type: 'family', group: 'spouse' });
+            options.push({ type: 'family', group: 'child' });
+            options.push({ type: 'family', group: 'sibling' });
+            options.push({ type: 'family', group: 'parent' });
+            options.push({ type: 'friends', group: 'college' });
+            options.push({ type: 'friends', group: 'band' });
+        } else if (ringLevel === 1) {
+            // Close friends
+            options.push({ type: 'family', group: 'parent' });
+            options.push({ type: 'family', group: 'sibling' });
+            options.push({ type: 'family', group: 'extended' });
+            options.push({ type: 'work', group: 'techcorp' });
+            options.push({ type: 'friends', group: 'college' });
+            options.push({ type: 'friends', group: 'band' });
+        } else {
+            // Casual - everything
+            options.push({ type: 'family', group: 'extended' });
+            options.push({ type: 'work', group: 'pizza_palace' });
+            options.push({ type: 'work', group: 'techcorp' });
+            options.push({ type: 'work', group: 'library' });
+            options.push({ type: 'work', group: 'hospital' });
+            options.push({ type: 'friends', group: 'high_school' });
+            options.push({ type: 'friends', group: 'college' });
+            options.push({ type: 'friends', group: 'gym' });
+            options.push({ type: 'friends', group: 'book_club' });
+            options.push({ type: 'friends', group: 'neighbors' });
+        }
+
+        return options;
+    }
+
+    function submitCustomPerson() {
+        const name = document.getElementById('custom-name').value.trim();
+        const age = parseInt(document.getElementById('custom-age').value);
+        const photoUrl = document.getElementById('custom-photo').value.trim();
+        const contextFull = document.getElementById('custom-context').value;
+        const ringLevel = parseInt(document.getElementById('custom-ring').value);
+
+        // Validation
+        if (!name) {
+            showStatus('Please enter a name');
+            return;
+        }
+        if (isNaN(age) || age < 1 || age > 120) {
+            showStatus('Please enter a valid age (1-120)');
+            return;
+        }
+
+        // Check ring capacity
+        const ringConfig = RING_CONFIG[ringLevel];
+        const currentCount = countPeopleInRing(ringLevel);
+        if (currentCount >= ringConfig.limit) {
+            showStatus(`${ringConfig.name} is full!`);
+            return;
+        }
+
+        const [contextType, contextGroup] = contextFull.split(':');
+        const id = nextId++;
+
+        // Use provided photo or generate one
+        const finalPhotoUrl = photoUrl || generatePhotoUrl(id, contextType);
+
+        const person = createPersonTuple(id, name, age, finalPhotoUrl, ringLevel, contextType, contextGroup);
+        peopleList.push(person);
+
+        // Update sets
+        activeRingsSet.add(ringLevel);
+        activeGroupsSet.add(`${contextType}:${contextGroup}`);
+
+        // Create connection to YOU
+        connectionsList.push(createConnectionTuple(0, id, "to_you"));
+
+        // Connect to others in same group
+        connectToGroupMembers(person);
+
+        const groupInfo = SOCIAL_CONTEXTS[contextType].groups[contextGroup];
+        logOperation("ADD", `${name} (${groupInfo.name}) → ${ringConfig.name}`);
+
+        closeAddPersonModal();
+        renderAll();
+        showStatus(`Added ${name} to your circle!`);
+
+        // Open their profile
+        setTimeout(() => openProfile(id), 300);
+    }
+
+    // ========================================================================
+    // SECTION 9: INITIALIZATION
+    // ========================================================================
+
+    function init() {
+        // Header button events
+        document.getElementById('btn-autofill').addEventListener('click', generateFullSocialCircle);
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            if (peopleList.length === 0 || confirm('Clear all people and connections?')) {
+                clearAll();
+            }
+        });
+
+        // Add person button now opens custom form
+        document.getElementById('btn-add').addEventListener('click', openAddPersonModal);
+
+        // Quick add buttons
+        document.getElementById('btn-quick-add').addEventListener('click', quickAddPerson);
+        document.getElementById('btn-bulk-add').addEventListener('click', bulkAddPeople);
+
+        // Allow Enter key in bulk input
+        document.getElementById('bulk-add-count').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') bulkAddPeople();
+        });
+
+        // Profile panel events
+        document.getElementById('profile-close').addEventListener('click', closeProfile);
+        document.getElementById('profile-overlay').addEventListener('click', closeProfile);
+        document.getElementById('btn-move-ring').addEventListener('click', () => {
+            if (currentProfileId) movePersonRing(currentProfileId);
+        });
+        document.getElementById('btn-remove-profile').addEventListener('click', () => {
+            if (currentProfileId) {
+                const person = peopleList.find(p => getId(p) === currentProfileId);
+                if (person && confirm(`Remove ${getName(person)} from your circle?`)) {
+                    removePerson(currentProfileId);
+                    closeProfile();
+                }
+            }
+        });
+
+        // Keyboard events
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeProfile();
+                closeAddPersonModal();
+            }
+        });
+
+        renderAll();
+        showStatus('Click "Generate My Social Circle" to create your Dunbar network!');
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
